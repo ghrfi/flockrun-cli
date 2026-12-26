@@ -43,3 +43,24 @@ func TestLockContention(t *testing.T) {
 		t.Fatalf("returned too quickly: %s", time.Since(start))
 	}
 }
+
+func TestWaitAcquiresAfterRelease(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "job.lock")
+	first, err := acquireLock(path, 0)
+	if err != nil {
+		t.Fatalf("first acquire: %v", err)
+	}
+	go func() {
+		time.Sleep(80 * time.Millisecond)
+		if err := first.Release(); err != nil {
+			t.Errorf("release: %v", err)
+		}
+	}()
+	second, err := acquireLock(path, time.Second)
+	if err != nil {
+		t.Fatalf("waiting acquire: %v", err)
+	}
+	if err := second.Release(); err != nil {
+		t.Fatalf("release second: %v", err)
+	}
+}
